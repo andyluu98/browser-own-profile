@@ -4,3 +4,4 @@ output/
 *.pyc
 .env
 logs/
+_backup/

@@ -1,41 +1,56 @@
-# 02. Chọn profile: Chrome riêng hay Chrome chính
+# 02. Chrome profile riêng: mỗi thương hiệu, mỗi kênh một profile
 
-Profile là "một người dùng" trong Chrome: chứa cookie, phiên đăng nhập, lịch sử. Bộ này dùng được hai loại.
+Profile là "một người dùng" trong Chrome: chứa cookie, phiên đăng nhập, lịch sử. Bộ công cụ **chỉ điều khiển Chrome profile riêng**, không bao giờ nối vào Chrome chính anh/chị dùng hằng ngày.
 
-| | Chrome riêng (mặc định) | Chrome chính (`--main`) |
-|---|---|---|
-| Thư mục | `%LOCALAPPDATA%\browser-own-profile\chrome` | Profile Chrome bạn dùng hằng ngày |
-| Đăng nhập | Một lần bằng lệnh `login --site <trang>` | Đã có sẵn |
-| Hỏi "Allow remote debugging?" | Không | **Mỗi lần chạy**, bạn bấm Allow |
-| Các tài khoản khác (Gmail, ngân hàng) | Không có trong profile này | Có, nên Chrome mới bắt hỏi Allow |
-| Trang tin tưởng | Ít hơn (profile mới, ít lịch sử) | Nhiều hơn (dùng lâu năm) |
+| | Chrome profile riêng |
+|---|---|
+| Thư mục | `%LOCALAPPDATA%\browser-own-profile\<tên profile>` (mặc định `chrome`) |
+| Đăng nhập | Một lần bằng lệnh `login --site <trang>`, sau đó dùng lâu dài |
+| Hỏi "Allow remote debugging?" | Không |
+| Cần bật `chrome://inspect/#remote-debugging` | Không |
+| Tài khoản cá nhân (Gmail, ngân hàng trên Chrome chính) | Không nằm trong profile này, công cụ không chạm tới |
 
-## Vì sao Chrome chính cứ hỏi Allow
+Từ Chrome 136, Chrome khóa việc điều khiển thư mục dữ liệu mặc định để chống đánh cắp cookie; muốn điều khiển Chrome chính phải bật remote debugging và bấm Allow mỗi lần chạy. Bộ công cụ đã bỏ hẳn cách đó (cờ `--main` cũ) từ 28/11/2026.
 
-Chrome chính đang đăng nhập đủ thứ. Nếu ai cũng kết nối vào được mà không hỏi, phần mềm độc hại có thể lặng lẽ chiếm tài khoản. Vì vậy từ Chrome 144, mỗi lần kết nối vào profile chính đều phải bấm Allow. Không có cài đặt nào tắt được, và bộ này không lách.
+## Chọn profile bằng biến `BOK_PROFILE`
 
-Bật cho phép một lần: mở `chrome://inspect/#remote-debugging` trong Chrome, tick ô cho phép.
+Biến `BOK_PROFILE` trỏ tới thư mục profile. Không đặt biến thì dùng profile mặc định `%LOCALAPPDATA%\browser-own-profile\chrome`.
 
-## Kết quả thử thật (12/10/2026)
-
-| Việc | Chrome riêng | Chrome chính |
-|---|---|---|
-| Shopee tìm sản phẩm | Chạy được sau khi `login --site shopee` | Chưa thử |
-| TikTok Studio mở trang upload | Chạy được, không captcha | Chưa thử |
-| TikTok đọc bình luận một video | **Bị captcha kéo thanh trượt**, lần sau khung bình luận trống | Đọc được 35 bình luận |
-| Facebook đi tới nút Đăng | Chạy được sau khi `login --site facebook` | Chưa thử |
-| TikTok Studio đi tới nút Post | Chạy được | Chưa thử |
-
-Gợi ý: bắt đầu bằng Chrome riêng. Trang nào chặn profile mới thì mới dùng `--main`.
-
-## Đổi thư mục Chrome riêng
-
-Đặt biến `BOK_PROFILE` trỏ tới thư mục profile khác, ví dụ một profile đã đăng nhập sẵn:
+Cách gọn nhất: mỗi thương hiệu hoặc kênh một **lệnh tắt toàn cục**, đặt trong `%USERPROFILE%\.local\bin` (thư mục này phải nằm trong User `PATH`). Ví dụ `browser-work.cmd` (tạo thêm `browser-work.bat` cùng nội dung):
 
 ```bat
-cd /d F:\GitHub\browser-own-profile
-set BOK_PROFILE=C:\Users\Ten\AppData\Local\profile-khac
-.venv\Scripts\python -m browser_kit check --site shopee
+@echo off
+setlocal
+set "BOK_PROFILE=%LOCALAPPDATA%\browser-own-profile\chrome-work"
+"<đường dẫn repo>\run.bat" %*
 ```
 
-Cửa sổ Chrome dùng profile đó phải **đóng hẳn** trước khi chạy lệnh.
+Sau đó gọi từ bất kỳ đâu:
+
+```bat
+browser-work doctor
+browser-work login --site google
+browser-work check --site google
+```
+
+`doctor` phải in đúng dòng `Chrome riêng: ...\browser-own-profile\chrome-work` và kết thúc bằng `SẴN SÀNG`. Các profile tách biệt nhau, không lẫn phiên đăng nhập.
+
+Hướng dẫn đầy đủ từng bước, có sẵn prompt giao cho AI tự cài: [06_huong-dan-cai-dat-profile-rieng-antigravity.html](06_huong-dan-cai-dat-profile-rieng-antigravity.html).
+
+## Đăng nhập lần đầu
+
+1. Chạy `<lệnh tắt> login --site google` trực tiếp trên máy (Win + R hoặc PowerShell). Không chạy từ khung lệnh tự động của AI: cửa sổ Chrome con có thể bị đóng khi lệnh kết thúc.
+2. Đăng nhập tài khoản cần dùng, mở thêm tab để đăng nhập các trang khác (Facebook, TikTok Studio, Instagram, Shopee).
+3. **Đóng hẳn** cửa sổ Chrome đó (kể cả biểu tượng Chrome ở khay hệ thống, chọn Exit).
+4. Chạy `<lệnh tắt> check --site google`: Chrome riêng tự mở, in tiêu đề trang và các nút nhìn thấy rồi tự đóng, không hỏi Allow.
+
+## Kết quả thử thật
+
+| Việc | Chrome profile riêng |
+|---|---|
+| Shopee tìm sản phẩm | Chạy được sau khi `login --site shopee` (12/10/2026) |
+| TikTok Studio đi tới nút Post | Chạy được, không captcha (12/10/2026) |
+| Facebook đăng bài kèm ảnh | **Đã đăng thật** (12/10/2026) |
+| TikTok đọc bình luận một video | Profile mới bị captcha kéo thanh trượt, lần sau khung bình luận trống (12/10/2026). Profile đã đăng nhập TikTok và dùng một thời gian thì khả năng đọc được cao hơn; chưa thử lại |
+
+Cửa sổ Chrome dùng profile nào thì phải **đóng hẳn** trước khi chạy lệnh trên profile đó.

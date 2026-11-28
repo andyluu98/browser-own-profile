@@ -1,14 +1,15 @@
 """Command line.
 
   python -m browser_kit login --site shopee            sign in once in the separate profile (plain Chrome)
-  python -m browser_kit check --site tiktok [--main]   open a site, show what the tool sees, close
+  python -m browser_kit check --site tiktok            open a site, show what the tool sees, close
   python -m browser_kit shopee --keyword "bàn phím" --min 800000 --max 1200000 --limit 10
-  python -m browser_kit tiktok-comments --url <video link> --limit 30 --main
+  python -m browser_kit tiktok-comments --url <video link> --limit 30
   python -m browser_kit tiktok-post --video clip.mp4 --caption "..."     (asks before Post)
-  python -m browser_kit facebook-post --text "..." [--main]              (asks before Post)
+  python -m browser_kit facebook-post --text "..."                       (asks before Post)
 
---main uses your own running Chrome (turn on chrome://inspect/#remote-debugging, click Allow once per run).
-Without it, the separate profile in %LOCALAPPDATA%\\browser-own-profile\\chrome is used (no prompt).
+Every command drives a separate Chrome profile, never the person's own Chrome: BOK_PROFILE names its folder
+(one per brand or channel, set by a shortcut command such as browser-ces), else
+%LOCALAPPDATA%\\browser-own-profile\\chrome. No remote-debugging switch, no Allow prompt.
 """
 
 import argparse
@@ -143,9 +144,10 @@ def main(argv=None):
     p.add_argument("--yes", action="store_true", help="người dùng đã xác nhận nội dung này (khi không gõ được)")
     p.add_argument("--text", required=True)
     p.add_argument("--image", help="đường dẫn một file ảnh kèm theo bài")
-    for name, sp in sub.choices.items():
-        if name not in ("login", "doctor"):
-            sp.add_argument("--main", action="store_true", help="dùng Chrome chính đang mở (Chrome hỏi Allow)")
+    p = sub.add_parser("instagram-post", help="đăng ảnh hoặc video lên Instagram của bạn (hỏi trước khi đăng)")
+    p.add_argument("--yes", action="store_true", help="người dùng đã xác nhận nội dung này (khi không gõ được)")
+    p.add_argument("--media", required=True, help="đường dẫn file ảnh hoặc video")
+    p.add_argument("--caption", default="", help="chú thích bài viết")
     args = ap.parse_args(argv)
 
     if args.cmd == "doctor":
@@ -154,7 +156,7 @@ def main(argv=None):
         return login(args.site, wait=not args.no_wait)
     log_file = LOGS / f"{datetime.datetime.now():%y%m%d-%H%M%S}_{args.cmd}.log"
     try:
-        with Kit(main=args.main, ask=make_ask(getattr(args, "yes", False)), log_file=log_file) as kit:
+        with Kit(ask=make_ask(getattr(args, "yes", False)), log_file=log_file) as kit:
             if args.cmd == "check":
                 if args.site not in SITES:
                     sys.exit(f"Không có trang '{args.site}'. Các trang có: {', '.join(sorted(SITES))}")
@@ -179,6 +181,8 @@ def main(argv=None):
                 print(recipes.tiktok_studio_post(kit, args.video, args.caption))
             elif args.cmd == "facebook-post":
                 print(recipes.facebook_post(kit, args.text, args.image))
+            elif args.cmd == "instagram-post":
+                print(recipes.instagram_post(kit, args.media, args.caption))
     except Blocked as e:
         print(f"Nhật ký: {log_file}")
         sys.exit(f"DỪNG: {e}")

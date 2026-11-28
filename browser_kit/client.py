@@ -23,10 +23,9 @@ class BrowserError(RuntimeError):
 
 
 class Browser:
-    def __init__(self, profile_dir=None, headless=False, python=sys.executable, attach=False):
+    def __init__(self, profile_dir=None, headless=False, python=sys.executable):
         self.profile_dir = str(profile_dir) if profile_dir else None
         self.headless = headless
-        self.attach = attach  # True: the user's own Chrome (remote debugging allowed by the user)
         self.python = python
         self.proc = None
         self.lines = None
@@ -52,8 +51,6 @@ class Browser:
                 cmd += ["--profile", self.profile_dir]
             if self.headless:
                 cmd.append("--headless")
-            if self.attach:
-                cmd.append("--attach")
             env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
             self.proc = subprocess.Popen(cmd, cwd=str(ROOT), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                          stderr=subprocess.DEVNULL, env=env, encoding="utf-8", bufsize=1)
@@ -167,6 +164,12 @@ class Browser:
 
     def read_text(self):
         return self._call("read_text")["text"]
+
+    def screenshot(self, path=None):
+        return self._call("screenshot", path=str(path) if path else "")
+
+    def evaluate(self, expr):
+        return self._call("eval", expr=expr).get("result")
 
     def close(self):
         with self._lock:

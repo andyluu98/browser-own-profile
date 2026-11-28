@@ -4,11 +4,12 @@ on stdin {"id", "cmd", ...}; one JSON line reply {"id", "ok": true, ...} or {"id
 Prints {"ready": true, "version": ...} once Chrome is up.
 
 Run: python -m browser_kit.worker --profile <dir> [--headless]
-     python -m browser_kit.worker --attach   (the user's own running Chrome, see attach_endpoint)
+Always a Chrome this worker launches on a separate profile folder; it never connects to the user's own Chrome.
 Only snapshot.js and the fixed snippets below are ever evaluated in a page: no caller-supplied JS.
 """
 
 import argparse
+import base64
 import ctypes
 import json
 import os
@@ -25,7 +26,6 @@ SNAPSHOT_JS = pathlib.Path(__file__).with_name("snapshot.js")
 COMMAND_TIMEOUT_S = 30
 ACTION_TIMEOUT_S = 5
 LAUNCH_TIMEOUT_S = 25
-APPROVAL_WAIT_S = 50  # the user clicks Allow in Chrome; the client gives up at 60 s
 KEYS = {"Enter": (13, "\r"), "Tab": (9, ""), "Escape": (27, "")}
 READ_LIMIT = 8000
 MAX_SCROLLS = 5
@@ -46,7 +46,9 @@ POINT_JS = """el => {
   const x = r.x + r.width / 2, y = r.y + r.height / 2;
   if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return {err: 'hidden'};
   const hit = el.getRootNode().elementFromPoint(x, y);
-  if (!hit || !el.contains(hit)) return {err: 'covered'};
+  const sameBtn = !!(el.closest('button,[role="button"]') && hit &&
+                     hit.closest('button,[role="button"]') === el.closest('button,[role="button"]'));
+  if (!hit || (!el.contains(hit) && !hit.contains(el) && !sameBtn)) return {err: 'covered'};
   return {x, y};
 }"""
 # Focus and select the current content of a native editable field; false when it is not one.
@@ -106,28 +108,10 @@ def app_data():
     return pathlib.Path(os.environ.get("LOCALAPPDATA") or pathlib.Path.home())
 
 
-def default_chrome_data():
-    if IS_MAC:
-        return str(app_data() / "Google" / "Chrome")
-    return str(app_data() / "Google" / "Chrome" / "User Data")
-
-
-def attach_endpoint(user_data=None):
-    """ws:// endpoint of the user's own Chrome. Chrome writes DevToolsActivePort (port, path) into its user
-    data folder once the user turns on chrome://inspect/#remote-debugging; Chrome then asks the user to
-    allow each connection. Nothing here bypasses that prompt."""
-    base = user_data or os.environ.get("BOK_CHROME_USER_DATA") or default_chrome_data()
-    port_file = pathlib.Path(base) / "DevToolsActivePort"
-    try:
-        port, path = port_file.read_text(encoding="utf-8").splitlines()[:2]
-    except (OSError, ValueError):
-        raise RuntimeError("Chrome chưa bật remote debugging: mở chrome://inspect/#remote-debugging, bật cho "
-                           "phép, rồi chạy lại") from None
-    return f"ws://127.0.0.1:{int(port)}{path.strip()}"
-
-
 def default_profile():
-    if os.environ.get("BOK_PROFILE"):  # another profile folder, e.g. one already logged in
+    """The separate Chrome profile every command uses. BOK_PROFILE (set by a shortcut command such as
+    browser-ces) picks one folder per brand or channel; otherwise the shared default."""
+    if os.environ.get("BOK_PROFILE"):
         return pathlib.Path(os.environ["BOK_PROFILE"])
     return app_data() / "browser-own-profile" / "chrome"
 
@@ -173,13 +157,12 @@ def kill_children_with_me():
 
 
 class Worker:
-    def __init__(self, profile, headless, attach=False):
+    def __init__(self, profile, headless):
         # Set before importing browser_harness: it reads these at import time and passes them to its daemon.
         os.environ["BH_TELEMETRY"] = "0"  # no usage data to Browser Use
         os.environ["BH_TAB_MARKER"] = "0"  # never rewrite page titles
         os.environ.pop("BROWSER_USE_API_KEY", None)  # local only, never their cloud
-        # A named daemon opens its own blank tab instead of attaching to the user's first tab.
-        self.name = "bok-main" if attach else f"bok-{os.getpid()}"
+        self.name = f"bok-{os.getpid()}"
         os.environ["BU_NAME"] = self.name
         try:
             from browser_harness import admin, helpers
@@ -188,13 +171,10 @@ class Worker:
         self.admin, self.h = admin, helpers
         self.headless = headless
         self.profile = profile
-        # attach: drive the user's own Chrome, but only tabs this worker opened (self.own); never read,
-        # switch to or close the user's other tabs, never close their browser.
-        self.attach = attach
         self.own = []  # target ids of our tabs, oldest first
         self.sessions = {}  # target id -> CDP session id
         self.page = None  # current target id
-        self.chrome = None  # Chrome process we launched (not in attach mode)
+        self.chrome = None  # the Chrome process we launched
         self.snapshot_js = SNAPSHOT_JS.read_text(encoding="utf-8")
         kill_children_with_me()
         self._launch()
@@ -203,21 +183,9 @@ class Worker:
 
     def _launch(self):
         self.own, self.sessions, self.page = [], {}, None
-        if self.attach:
-            attach_endpoint()  # clear message when remote debugging is off; the harness would open tabs
-            custom = os.environ.get("BOK_CHROME_USER_DATA")
-            env = {"BU_CDP_WS": attach_endpoint()} if custom and os.path.normcase(custom) != os.path.normcase(
-                default_chrome_data()) else None
-            if env:
-                os.environ.update(env)
-            else:  # Chrome's default profile: the harness finds it and waits for the user's Allow
-                os.environ.pop("BU_CDP_WS", None)
-                os.environ.pop("BU_CDP_URL", None)
-            self.admin.ensure_daemon(wait=APPROVAL_WAIT_S, name=self.name, env=env)
-        else:
-            ws = self._start_chrome()
-            os.environ["BU_CDP_WS"] = ws
-            self.admin.ensure_daemon(wait=LAUNCH_TIMEOUT_S, name=self.name, env={"BU_CDP_WS": ws})
+        ws = self._start_chrome()
+        os.environ["BU_CDP_WS"] = ws
+        self.admin.ensure_daemon(wait=LAUNCH_TIMEOUT_S, name=self.name, env={"BU_CDP_WS": ws})
         self.version = self.cdp("Browser.getVersion").get("product")
         try:  # the daemon's own blank tab becomes our first tab (no extra tab in the user's window)
             tab = self.h.current_tab()
@@ -254,8 +222,7 @@ class Worker:
         raise RuntimeError("Chrome không mở cổng điều khiển kịp")
 
     def relaunch(self):
-        """Chrome or the connection was closed (user closed the window, crash): start again.
-        In attach mode only reconnect: the user's browser is never closed or relaunched by us."""
+        """Chrome or the connection was closed (user closed the window, crash): start again."""
         self._stop()
         self._launch()
 
@@ -401,6 +368,12 @@ class Worker:
                 self.mouse_click(point["x"], point["y"])
                 return
             if point["err"] == "gone" or time.monotonic() >= deadline:
+                if point.get("err") == "covered":
+                    try:
+                        self.on_element(req, "el => { (el.closest('button,[role=\"button\"]') || el).click(); }")
+                        return
+                    except Exception:
+                        pass
                 raise ValueError(NOT_ACTIONABLE[point["err"]])
             if point["err"] == "covered" and not moved_away:
                 # A hover tooltip from the previous pointer position can sit on the target (Facebook composer,
@@ -531,6 +504,20 @@ class Worker:
         text = self.evaluate("document.body ? document.body.innerText : ''")
         return {"text": text.strip()[:READ_LIMIT]}
 
+    def cmd_screenshot(self, req):
+        path = req.get("path")
+        self.active()
+        r = self.call("Page.captureScreenshot", format="png")
+        data = base64.b64decode(r.get("data", ""))
+        if path:
+            pathlib.Path(path).write_bytes(data)
+        return {"size": len(data)}
+
+    def cmd_eval(self, req):
+        expr = req.get("expr")
+        self.active()
+        return {"result": self.evaluate(expr)}
+
     def cmd_debug_close_pages(self, req):
         """Tests only (serve() accepts it with --headless only): closes the whole browser."""
         if not self.headless:
@@ -566,17 +553,10 @@ class Worker:
 
     def close(self):
         try:
-            if self.attach:
-                for tid in self.own:  # only our tabs; the user's browser stays open
-                    try:
-                        self.cdp("Target.closeTarget", targetId=tid)
-                    except Exception:
-                        pass
-            else:
-                try:
-                    self.cdp("Browser.close")
-                except Exception:
-                    pass
+            try:
+                self.cdp("Browser.close")
+            except Exception:
+                pass
         finally:
             self._stop()
 
@@ -594,7 +574,7 @@ def serve(worker):
             if cmd == "close":
                 print(json.dumps({"id": rid, "ok": True}), flush=True)
                 return
-            allowed = {"open", "snapshot", "click", "fill", "upload", "press", "scroll", "read_text"}
+            allowed = {"open", "snapshot", "click", "fill", "upload", "press", "scroll", "read_text", "screenshot", "eval"}
             if worker.headless:
                 allowed.add("debug_close_pages")
             if cmd not in allowed:
@@ -611,13 +591,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", default=None)
     ap.add_argument("--headless", action="store_true")
-    ap.add_argument("--attach", action="store_true", help="use the user's own running Chrome")
     args = ap.parse_args()
     profile = pathlib.Path(args.profile) if args.profile else default_profile()
-    if not args.attach:
-        profile.mkdir(parents=True, exist_ok=True)
+    profile.mkdir(parents=True, exist_ok=True)
     try:
-        worker = Worker(profile, args.headless and not args.attach, attach=args.attach)
+        worker = Worker(profile, args.headless)
     except Exception as e:
         print(json.dumps({"ready": False, "error": str(e).splitlines()[0][:300]}, ensure_ascii=False), flush=True)
         return

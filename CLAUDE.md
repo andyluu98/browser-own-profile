@@ -21,7 +21,7 @@ Không cài Playwright, Puppeteer hay thư viện điều khiển trình duyệt
 
 Không bắt đăng nhập trước tất cả các trang. Chạy việc người dùng yêu cầu; nếu lệnh báo **"Trang yêu cầu đăng nhập"** thì:
 
-1. Chạy `.venv\Scripts\python -m browser_kit login --site <trang> --no-wait` (trang: `shopee`, `tiktok`, `tiktok-studio`, `facebook`, `google`).
+1. Chạy `.venv\Scripts\python -m browser_kit login --site <trang> --no-wait` (trang: `shopee`, `tiktok`, `tiktok-studio`, `facebook`, `instagram`, `threads`, `google`). Cửa sổ Chrome mở từ khung lệnh của AI có thể tự đóng khi lệnh kết thúc; nếu vậy, đưa người dùng câu lệnh để tự chạy bằng Win + R hoặc PowerShell.
 2. Nói với người dùng: "Em đã mở Chrome trang <tên>. Anh/chị đăng nhập, xong thì **đóng hẳn cửa sổ Chrome đó** rồi báo em."
 3. Người dùng báo xong thì chạy lại việc lúc nãy. Nếu lệnh báo "Chrome hồ sơ tự động đã mở sẵn": cửa sổ chưa đóng hẳn, nhắc người dùng đóng (cả biểu tượng Chrome ở khay hệ thống, chọn Exit).
 
@@ -30,7 +30,7 @@ Không bắt đăng nhập trước tất cả các trang. Chạy việc ngườ
 | Người dùng nói | Lệnh |
 |---|---|
 | "Tìm 10 bàn phím bán chạy tầm 1 triệu trên Shopee" | `shopee --keyword "bàn phím" --min 800000 --max 1200000 --limit 10` |
-| "Đọc bình luận video TikTok này <link>" | `tiktok-comments --url "<link>" --limit 30` (bị chặn thì hỏi người dùng có muốn thử `--main` không) |
+| "Đọc bình luận video TikTok này <link>" | `tiktok-comments --url "<link>" --limit 30` (khung trống thì báo người dùng, gợi ý đăng nhập TikTok trong profile đó) |
 | "Đăng video này lên TikTok, caption ..." | `tiktok-post --video "<đường dẫn>" --caption "..."` |
 | "Đăng bài Facebook: ..." (có thể kèm ảnh) | `facebook-post --text "..." [--image "<đường dẫn ảnh>"]` |
 | "Mở thử trang X xem được không" | `check --site <trang>` |
@@ -42,7 +42,7 @@ Khoảng giá mơ hồ ("tầm 1 triệu"): tự chọn khoảng hợp lý (ví 
 2. Người dùng trả lời rõ là đồng ý thì chạy lại đúng lệnh đó, thêm `--yes`. Bất kỳ câu trả lời nào khác (im lặng, "để xem", "chắc vậy") đều là không.
 3. Không bao giờ tự thêm `--yes` khi chưa hỏi, và không dùng một lần đồng ý cho bài khác.
 
-`--main` (Chrome chính đang mở): chỉ dùng khi người dùng đồng ý. Người dùng phải bật `chrome://inspect/#remote-debugging` một lần và bấm Allow mỗi lần chạy. Không chạy `--main` nhiều lần liên tiếp.
+**Chỉ dùng Chrome profile riêng.** Công cụ không nối vào Chrome chính; không bật `chrome://inspect/#remote-debugging`, không đề nghị người dùng làm việc đó. Profile chọn bằng biến `BOK_PROFILE`; máy có lệnh tắt cho từng thương hiệu (ví dụ `browser-work`, trong `%USERPROFILE%\.local\bin`) thì gọi lệnh tắt đúng thương hiệu người dùng nói, không rõ thì hỏi. Cài profile mới theo [docs/02](docs/02_chon-profile.md).
 
 ## 4. Báo kết quả
 
@@ -54,5 +54,5 @@ Khoảng giá mơ hồ ("tầm 1 triệu"): tự chọn khoảng hợp lý (ví 
 
 - Lệnh báo **"DỪNG: Trang đang hỏi xác minh"**: dừng, báo người dùng. Không giải captcha, không chạy lại liên tục, không viết thêm code để né (giả chuột, giả dấu vân tay, đổi tài khoản).
 - Không like hay comment hàng loạt; không tăng `LIMITS` trong `browser_kit/guard.py` khi chưa giải thích rủi ro cho người dùng.
-- Không đọc, không gửi đi thư mục profile Chrome (`%LOCALAPPDATA%\browser-own-profile\chrome`): nó chứa phiên đăng nhập.
+- Không đọc, không gửi đi các thư mục profile Chrome (`%LOCALAPPDATA%\browser-own-profile\...`): chúng chứa phiên đăng nhập.
 - Không đưa thư mục `output\` lên GitHub công khai.

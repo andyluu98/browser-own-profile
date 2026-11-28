@@ -30,7 +30,8 @@ def shopee_search(kit, keyword, min_price=None, max_price=None, limit=10):
 
 
 def tiktok_comments(kit, video_url, limit=30):
-    """Top-level comments of ONE TikTok video (read only). Works best with main=True (your own Chrome)."""
+    """Top-level comments of ONE TikTok video (read only). TikTok may show an empty panel to a
+    profile it does not trust yet; a profile signed in to TikTok and used for a while gets the comments."""
     limit = _cap(limit, "tiktok_comments")
     if not video_url.startswith("https://www.tiktok.com/"):
         raise ValueError("cần link video TikTok dạng https://www.tiktok.com/@kenh/video/...")
@@ -47,8 +48,8 @@ def tiktok_comments(kit, video_url, limit=30):
         # Seen 12/10/2026: with a fresh separate profile TikTok shows an empty panel (or a slider check);
         # the person's long-used main Chrome got the comments.
         kit.note("không có bình luận", "khung Comments trống")
-        raise Blocked("TikTok không tải bình luận cho Chrome này (hay gặp ở Chrome riêng). "
-                      "Thử lại với --main (Chrome chính, bấm Allow một lần).")
+        raise Blocked("TikTok không tải bình luận cho Chrome riêng này. Mở Chrome riêng bằng lệnh "
+                      "login --site tiktok, đăng nhập TikTok và xem vài video cho quen tay, đóng hẳn rồi thử lại.")
     rows = parse.tiktok_comments(text, limit)
     for _ in range(LIMITS["scroll_rounds"]):
         if len(rows) >= limit:
@@ -104,7 +105,33 @@ def tiktok_studio_post(kit, video_path, caption, upload_timeout=300):
     if button is None:
         raise RuntimeError("nút Post chưa bật (video chưa tải xong?)")
     kit.click(button, confirm_with=f"đăng video {os.path.basename(video_path)} lên TikTok")
-    time.sleep(5)
+    time.sleep(3)
+
+    def anyway_button(s):
+        ready = find(s, kind="click", names=("Post anyway", "Post now", "Đăng ngay", "Vẫn đăng", "Tiếp tục đăng"), enabled=True)
+        return ready[0] if ready else None
+
+    try:
+        anyway = kit.wait_for(anyway_button, timeout=10, every=2)
+        if anyway:
+            kit.note("bấm", f"'{anyway['name']}' (xác nhận đăng)")
+            kit.browser.click(anyway["id"], expect_name=anyway["name"])
+            time.sleep(5)
+    except Exception:
+        pass
+
+    def success_page(s):
+        txt = s.get("text", "").lower()
+        url = s.get("url", "")
+        if "content" in url or any(k in txt for k in ("manage your posts", "quản lý bài viết", "your video has been published", "video của bạn đã được xuất bản", "upload another video")):
+            return True
+        return None
+
+    try:
+        kit.wait_for(success_page, timeout=30, every=3)
+    except Exception:
+        pass
+
     return kit.read_text()[:500]
 
 
@@ -164,3 +191,67 @@ def facebook_post(kit, text, image=None):
     kit.click(button, confirm_with=f"đăng bài lên Facebook: {what}")
     time.sleep(4)
     return "đã bấm Đăng"
+
+
+def instagram_post(kit, media_path, caption):
+    """Post an image or video to YOUR Instagram feed, asking before pressing Share. One post per run."""
+    if not os.path.isfile(media_path):
+        raise ValueError(f"không thấy file phương tiện: {media_path}")
+    kit.open(SITES["instagram"]["url"], settle=5)
+    snap = kit.snapshot()
+    openers = find(snap, kind="click", names=("Create", "Tạo", "New post"))
+    if not openers:
+        openers = find(snap, kind="click", contains=("create", "tạo"))
+    if not openers:
+        raise Blocked("không thấy nút 'Tạo' (chưa đăng nhập Instagram hoặc trang đã đổi)")
+    kit.note("bấm", f"'{openers[0]['name']}' (mở khung tạo bài)")
+    kit.browser.click(openers[0]["id"], expect_name=openers[0]["name"])
+    time.sleep(2)
+
+    inputs = find(kit.snapshot(), kind="upload")
+    if not inputs:
+        subposts = find(kit.snapshot(), kind="click", names=("Post", "Bài viết"))
+        if subposts:
+            kit.browser.click(subposts[0]["id"], expect_name=subposts[0]["name"])
+            time.sleep(2)
+            inputs = find(kit.snapshot(), kind="upload")
+    if not inputs:
+        raise RuntimeError("không thấy ô chọn file trên Instagram")
+    kit.upload(inputs[-1], os.path.abspath(media_path))
+    time.sleep(3)
+
+    def next_btn(s):
+        ready = find(s, kind="click", names=("Next", "Tiếp"), enabled=True)
+        return ready[-1] if ready else None
+
+    btn = kit.wait_for(next_btn, timeout=20)
+    if btn:
+        kit.note("bấm", f"'{btn['name']}' (bỏ qua cắt ảnh)")
+        kit.browser.click(btn["id"], expect_name=btn["name"])
+        time.sleep(2)
+
+    btn2 = kit.wait_for(next_btn, timeout=20)
+    if btn2:
+        kit.note("bấm", f"'{btn2['name']}' (bỏ qua bộ lọc)")
+        kit.browser.click(btn2["id"], expect_name=btn2["name"])
+        time.sleep(2)
+
+    def cap_box(s):
+        boxes = [e for e in find(s, kind="fill") if e.get("role") in ("textbox", "combobox")]
+        return boxes[-1] if boxes else None
+
+    box = kit.wait_for(cap_box, timeout=15)
+    if box:
+        kit.fill(box, caption)
+        time.sleep(1)
+
+    def share_btn(s):
+        ready = find(s, kind="click", names=("Share", "Chia sẻ"), enabled=True)
+        return ready[-1] if ready else None
+
+    share = kit.wait_for(share_btn, timeout=20)
+    if not share:
+        raise RuntimeError("không thấy nút Chia sẻ trên Instagram")
+    kit.click(share, confirm_with=f"đăng bài lên Instagram: {os.path.basename(media_path)}")
+    time.sleep(6)
+    return "đã bấm Chia sẻ trên Instagram"

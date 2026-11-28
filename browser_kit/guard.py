@@ -13,6 +13,7 @@ import time
 import unicodedata
 
 from .client import Browser
+from .worker import default_profile
 
 SITES = {k: v for k, v in json.loads(
     pathlib.Path(__file__).with_name("sites.json").read_text(encoding="utf-8")).items()}
@@ -88,16 +89,16 @@ def find(snap, kind=None, names=(), contains=(), enabled=None):
 
 
 class Kit:
-    """Browser + checks. main=True: the person's own running Chrome (Chrome asks Allow once per run);
-    main=False: the separate profile created by `login` (no prompt)."""
+    """Browser + checks, always on a separate Chrome profile (BOK_PROFILE or the default one) that `login`
+    signed in; the person's own Chrome is never touched, so there is no Allow prompt."""
 
     log_file = None
 
-    def __init__(self, main=False, headless=False, profile_dir=None, ask=input, log_file=None):
-        self.browser = Browser(profile_dir=profile_dir, headless=headless, attach=main)
+    def __init__(self, headless=False, profile_dir=None, ask=input, log_file=None):
+        self.browser = Browser(profile_dir=profile_dir, headless=headless)
         self.ask = ask
         self.log_file = pathlib.Path(log_file) if log_file else None
-        self.note("bắt đầu", "Chrome chính (--main)" if main else "Chrome riêng")
+        self.note("bắt đầu", f"Chrome riêng ({profile_dir or default_profile()})")
 
     def note(self, action, detail=""):
         """One line per step in the run log: what was opened, clicked, filled (length only), read."""
@@ -144,6 +145,9 @@ class Kit:
         self._checked(snap.get("url", ""), text)
         self.note("đọc", f"{len(text)} ký tự từ {snap.get('url', '')}")
         return text
+
+    def screenshot(self, path):
+        return self.browser.screenshot(path)
 
     def click(self, el, confirm_with=None):
         """Click a snapshot element. Risky names (post, like, send...) are confirmed first, showing the real

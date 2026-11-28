@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hướng Dẫn Cài Đặt Chrome Profile Riêng Cho Antigravity (browser-own-profile)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --radius: 14px;
+      --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15.5px;
+      padding: 32px 18px 72px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1d4ed8 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 40px 36px;
+      margin-bottom: 28px;
+      box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.35);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #e0f2fe;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    header.hero h1 {
+      font-size: clamp(24px, 3.6vw, 34px);
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 12px;
+    }
+
+    header.hero p {
+      color: #cbd5e1;
+      font-size: 16px;
+      max-width: 720px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      color: #f8fafc;
+      font-weight: 500;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 30px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 14px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    h3 {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin: 20px 0 8px;
+      color: var(--text);
+    }
+
+    p {
+      margin-bottom: 12px;
+      color: var(--text-muted);
+    }
+
+    ul, ol {
+      margin: 10px 0 14px 22px;
+      color: var(--text-muted);
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    strong {
+      color: var(--text);
+    }
+
+    code {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 13.5px;
+      background: var(--surface-soft);
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .callout {
+      border-radius: 12px;
+      padding: 15px 18px;
+      margin: 16px 0;
+      border-left: 4px solid;
+      font-size: 14.5px;
+    }
+
+    .callout.info {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: #1e3a8a;
+    }
+
+    .callout.success {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: #065f46;
+    }
+
+    .callout.warn {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+      color: #92400e;
+    }
+
+    .callout.danger {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: #991b1b;
+    }
+
+    .callout strong {
+      color: inherit;
+    }
+
+    .code-box {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 12px;
+      margin: 14px 0 18px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      font-size: 12.5px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    .copy-btn {
+      font-family: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 7px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .copy-btn:hover {
+      background: #1d4ed8;
+    }
+
+    .copy-btn.copied {
+      background: #059669;
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .prompt-highlight {
+      border: 2px solid var(--primary);
+      background: linear-gradient(180deg, #eff6ff 0%, #ffffff 30%);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 10px;
+      font-size: 14.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-soft);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    td {
+      color: var(--text-muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .mini-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .mini-card h4 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .mini-card p {
+      font-size: 14px;
+      margin-bottom: 0;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      margin-top: 28px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      section.card {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+      .copy-btn {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="badge">Hướng Dẫn Thực Hành • Windows + Antigravity</div>
+      <h1>Cài Đặt Chrome Profile Riêng Cho Antigravity (<code>browser-own-profile</code>)</h1>
+      <p>
+        Hướng dẫn thiết lập hồ sơ trình duyệt Chrome độc lập để AI Agent (Antigravity) tự động hóa các thao tác web bằng chính tài khoản của bạn — <strong>không cần bật Chrome Remote Debugging</strong> và <strong>không bị hỏi Allow mỗi lần chạy</strong>.
+      </p>
+      <div class="pill-row">
+        <span class="pill">Tách biệt hoàn toàn với Chrome cá nhân</span>
+        <span class="pill">Không cần bật Remote Debugging</span>
+        <span class="pill">Đăng nhập 1 lần, dùng lâu dài</span>
+        <span class="pill">Có sẵn Prompt giao việc cho Antigravity</span>
+      </div>
+    </header>
+
+    <!-- 1. TẠI SAO DÙNG PROFILE RIÊNG -->
+    <section class="card">
+      <h2><span class="step-num">1</span> Vì sao nên tạo Chrome Profile riêng thay vì nối vào Chrome chính?</h2>
+      <p>
+        Từ <strong>Google Chrome 136+</strong>, trình duyệt đã khóa cơ chế mở cổng local (<code>--remote-debugging-port</code>) trên thư mục dữ liệu mặc định (<code>User Data</code>) nhằm chống đánh cắp cookie. Nếu muốn điều khiển Chrome chính, bạn bắt buộc phải bật <code>chrome://inspect/#remote-debugging</code> và bấm <strong>Allow</strong> mỗi lần chạy.
+      </p>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Chrome Profile riêng (Khuyên dùng)</h4>
+          <p>
+            Chạy trên thư mục <code>--user-data-dir</code> độc lập qua biến <code>BOK_PROFILE</code>. Tự kết nối cổng local ngầm, <strong>không hỏi Allow</strong>, không ảnh hưởng các tài khoản nhạy cảm (ngân hàng, email cá nhân) trên Chrome chính.
+          </p>
+        </div>
+        <div class="mini-card">
+          <h4>Hỗ trợ nhiều Profile song song</h4>
+          <p>
+            Bạn có thể tạo nhiều lệnh tắt riêng cho từng kênh/thương hiệu (ví dụ: <code>browser-work</code>, <code>browser-shop</code>, <code>browser-kenh1</code>) mà không bị lẫn phiên đăng nhập.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ĐIỀU KIỆN TIÊN QUYẾT -->
+    <section class="card">
+      <h2><span class="step-num">2</span> Điều kiện chuẩn bị trên máy học viên (Windows)</h2>
+      <ul>
+        <li><strong>Google Chrome</strong> đã cài đặt bình thường.</li>
+        <li><strong>Python 3.11 trở lên</strong> (khi cài nhớ tích chọn <em>"Add python.exe to PATH"</em>).</li>
+        <li><strong>Thư mục mã nguồn <code>browser-own-profile</code></strong> đã được tải về máy (ví dụ: <code>D:\Tools\browser-own-profile</code>) và đã chạy cài đặt môi trường thành công (<code>run.bat doctor</code> báo <strong>SẴN SÀNG</strong>).</li>
+        <li>Thư mục <code>%USERPROFILE%\.local\bin</code> đã nằm trong biến môi trường <code>PATH</code> của Windows (để gọi lệnh tắt từ bất kỳ đâu).</li>
+      </ul>
+      <div class="callout info">
+        <strong>Lưu ý cho học viên:</strong> Trong toàn bộ hướng dẫn bên dưới, bạn hãy thay <code>&lt;TEN_LENH&gt;</code> (ví dụ <code>browser-work</code>), <code>&lt;TEN_THU_MUC_PROFILE&gt;</code> (ví dụ <code>chrome-work</code>) và <code>&lt;DUONG_DAN_REPO&gt;</code> bằng tên và đường dẫn thực tế trên máy của bạn.
+      </div>
+    </section>
+
+    <!-- 3. PROMPT MẪU CHO ANTIGRAVITY -->
+    <section class="card prompt-highlight">
+      <h2><span class="step-num">3</span> Cách nhanh nhất: Giao cho Antigravity tự cài đặt 100%</h2>
+      <p>
+        Bạn chỉ cần <strong>copy nguyên đoạn Prompt dưới đây</strong>, điền 3 thông tin trong dấu ngoặc <code>[...]</code> rồi dán thẳng vào khung chat của <strong>Antigravity</strong>. Antigravity sẽ tự kiểm tra máy, tạo lệnh tắt toàn cục và hướng dẫn bạn mở cửa sổ đăng nhập.
+      </p>
+
+      <div class="code-box">
+        <div class="code-header">
+          <span>Prompt mẫu gửi cho Antigravity</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy Prompt</button>
+        </div>
+        <pre>Hãy thiết lập giúp tôi 1 Chrome Profile riêng biệt cho công cụ browser-own-profile theo đúng các bước sau:
+
+1. Thông tin cấu hình của tôi:
+   - Đường dẫn thư mục repo browser-own-profile: [VD: D:\Tools\browser-own-profile]
+   - Tên lệnh tắt toàn cục muốn tạo: [VD: browser-work]
+   - Tên thư mục profile riêng: [VD: chrome-work]
+
+2. Việc bạn cần làm giúp tôi:
+   - Bước A: Kiểm tra đường dẫn repo có file run.bat không và chạy kiểm tra môi trường (doctor). Lưu ý: nếu chạy trong sandbox bị Access is denied ở %LOCALAPPDATA%\browser-own-profile thì xin quyền chạy ngoài sandbox để kiểm tra.
+   - Bước B: Đảm bảo thư mục %USERPROFILE%\.local\bin đã tồn tại và có trong User PATH (nếu chưa có trong PATH thì hướng dẫn hoặc thêm vào User PATH giúp tôi).
+   - Bước C: Tạo 2 file lệnh tắt %USERPROFILE%\.local\bin\[TÊN LỆNH].cmd và [TÊN LỆNH].bat với nội dung thiết lập biến môi trường:
+       set "BOK_PROFILE=%LOCALAPPDATA%\browser-own-profile\[TÊN THƯ MỤC PROFILE]"
+     rồi gọi tới "[ĐƯỜNG DẪN REPO]\run.bat" %*
+   - Bước D: Chạy kiểm tra `[TÊN LỆNH] doctor` để xác nhận trỏ đúng thư mục Chrome riêng và in trạng thái "SẴN SÀNG".
+   - Bước E: Hướng dẫn tôi câu lệnh mở cửa sổ Chrome riêng trực tiếp trên máy (`[TÊN LỆNH] login --site google`) để tôi tự đăng nhập 1 lần (vì cửa sổ con mở từ terminal của AI có thể tự đóng khi lệnh kết thúc).
+
+Quy tắc an toàn bắt buộc: Không đọc hay gửi nội dung thư mục profile Chrome của tôi, không xóa dữ liệu có sẵn, không bật Chrome Remote Debugging trên Chrome chính.</pre>
+      </div>
+    </section>
+
+    <!-- 4. HƯỚNG DẪN TỪNG BƯỚC THỦ CÔNG / KỸ THUẬT -->
+    <section class="card">
+      <h2><span class="step-num">4</span> Chi tiết từng bước kỹ thuật (cho học viên &amp; AI đối chiếu)</h2>
+
+      <h3>Bước 4.1 — Kiểm tra công cụ gốc đã sẵn sàng chưa</h3>
+      <p>Mở PowerShell hoặc CMD và chạy kiểm tra:</p>
+      <div class="code-box">
+        <div class="code-header">
+          <span>PowerShell / CMD</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre>"&lt;DUONG_DAN_REPO&gt;\run.bat" doctor</pre>
+      </div>
+      <p>Kết quả đạt yêu cầu phải hiển thị đủ Python 3.11+, đường dẫn <code>chrome.exe</code>, <code>browser-harness: đã cài</code> và dòng cuối là <strong><code>SẴN SÀNG</code></strong>.</p>
+
+      <h3>Bước 4.2 — Tạo lệnh gọi tắt toàn cục cho Profile riêng</h3>
+      <p>
+        Tạo 2 file cùng nội dung là <code>%USERPROFILE%\.local\bin\browser-work.cmd</code> và <code>%USERPROFILE%\.local\bin\browser-work.bat</code> (bạn có thể đổi chữ <code>work</code> thành tên kênh/dự án của riêng mình):
+      </p>
+      <div class="code-box">
+        <div class="code-header">
+          <span>%USERPROFILE%\.local\bin\browser-work.cmd (và .bat)</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre>@echo off
+setlocal
+set "BOK_PROFILE=%LOCALAPPDATA%\browser-own-profile\chrome-work"
+"&lt;DUONG_DAN_REPO&gt;\run.bat" %*</pre>
+      </div>
+
+      <p>Nếu thư mục <code>%USERPROFILE%\.local\bin</code> chưa có trong <code>PATH</code> của Windows, chạy 1 lần lệnh PowerShell sau rồi mở lại cửa sổ Terminal mới:</p>
+      <div class="code-box">
+        <div class="code-header">
+          <span>PowerShell (chỉ chạy nếu máy chưa có .local\bin trong PATH)</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre>$bin = "$env:USERPROFILE\.local\bin"
+New-Item -ItemType Directory -Force -Path $bin | Out-Null
+$cur = [Environment]::GetEnvironmentVariable("Path", "User")
+if ($cur -notlike "*$bin*") {
+  [Environment]::SetEnvironmentVariable("Path", "$cur;$bin", "User")
+  Write-Host "Da them $bin vao User PATH. Hay mo lai Terminal moi."
+}</pre>
+      </div>
+
+      <h3>Bước 4.3 — Xác nhận lệnh mới trỏ đúng thư mục Profile riêng</h3>
+      <div class="code-box">
+        <div class="code-header">
+          <span>PowerShell / CMD</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre>browser-work doctor</pre>
+      </div>
+      <p>Kiểm tra dòng <code>Chrome riêng:</code> phải in đúng đường dẫn <code>...\AppData\Local\browser-own-profile\chrome-work</code> và kết thúc bằng <strong><code>SẴN SÀNG</code></strong>.</p>
+
+      <h3>Bước 4.4 — Mở Chrome riêng để đăng nhập (chỉ làm 1 lần duy nhất)</h3>
+      <div class="callout warn">
+        <strong>Mẹo quan trọng trên Windows:</strong> Không chạy lệnh mở Chrome đăng nhập từ bên trong khung chạy lệnh tự động của AI (vì tiến trình con có thể bị đóng ngay khi lệnh kết thúc). Hãy tự chạy trực tiếp bằng <strong><code>Win + R</code></strong> hoặc cửa sổ <strong>PowerShell / CMD</strong> trên máy bạn.
+      </div>
+      <ol>
+        <li>Nhấn tổ hợp phím <strong><code>Win + R</code></strong>, dán lệnh sau rồi nhấn <strong>Enter</strong>:</li>
+      </ol>
+      <div class="code-box">
+        <div class="code-header">
+          <span>Win + R hoặc PowerShell / CMD</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre>browser-work login --site google</pre>
+      </div>
+      <ol start="2">
+        <li>Một cửa sổ Google Chrome sạch sẽ bật lên. Hãy đăng nhập tài khoản Google công việc của bạn (có thể bật <em>Sync</em> nếu muốn đồng bộ bookmark/mật khẩu).</li>
+        <li>Mở thêm tab ngay trong cửa sổ Chrome đó để đăng nhập sẵn các nền tảng bạn cần dùng (Facebook, TikTok Studio, Instagram, Shopee...).</li>
+        <li><strong>Đóng hẳn cửa sổ Chrome đó lại</strong> (tắt toàn bộ tab và đảm bảo không còn chạy ngầm dưới khay hệ thống).</li>
+      </ol>
+
+      <h3>Bước 4.5 — Chạy kiểm tra kết nối tự động</h3>
+      <p>Sau khi đã đóng hẳn cửa sổ Chrome vừa đăng nhập, chạy lệnh kiểm tra (hoặc bảo Antigravity chạy):</p>
+      <div class="code-box">
+        <div class="code-header">
+          <span>PowerShell / CMD</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre>browser-work check --site google</pre>
+      </div>
+      <div class="callout success">
+        <strong>Thành công khi:</strong> Chrome riêng tự mở trang, công cụ in ra tiêu đề trang và danh sách các nút/ô nhìn thấy rồi tự đóng lại gọn gàng — <strong>không hiện bảng hỏi Allow</strong>.
+      </div>
+    </section>
+
+    <!-- 5. BẢNG LỆNH THƯỜNG DÙNG -->
+    <section class="card">
+      <h2><span class="step-num">5</span> Bảng lệnh thường dùng sau khi cài xong</h2>
+      <p>Thay <code>browser-work</code> bằng tên lệnh tắt bạn đã đặt ở Bước 4.2:</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 32%;">Mục đích</th>
+            <th>Câu lệnh mẫu</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Kiểm tra môi trường &amp; profile</td>
+            <td><code>browser-work doctor</code></td>
+          </tr>
+          <tr>
+            <td>Mở Chrome riêng để đăng nhập thêm trang</td>
+            <td><code>browser-work login --site facebook</code></td>
+          </tr>
+          <tr>
+            <td>Kiểm tra trạng thái đăng nhập một trang</td>
+            <td><code>browser-work check --site tiktok-studio</code></td>
+          </tr>
+          <tr>
+            <td>Đăng video lên TikTok Studio</td>
+            <td><code>browser-work tiktok-post --video "D:\Video\demo.mp4" --caption "Nội dung..."</code></td>
+          </tr>
+          <tr>
+            <td>Đăng bài Facebook (có thể kèm 1 ảnh)</td>
+            <td><code>browser-work facebook-post --text "Nội dung..." --image "D:\Anh\cover.png"</code></td>
+          </tr>
+          <tr>
+            <td>Đăng ảnh/video lên Instagram</td>
+            <td><code>browser-work instagram-post --media "D:\Anh\post.png" --caption "Chú thích..."</code></td>
+          </tr>
+          <tr>
+            <td>Đọc sản phẩm bán chạy Shopee</td>
+            <td><code>browser-work shopee --keyword "bàn phím" --min 800000 --max 1200000 --limit 10</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout info">
+        <strong>Cơ chế xác nhận an toàn khi đăng bài:</strong> Lần chạy đầu không có cờ <code>--yes</code>, công cụ chỉ điền nội dung tới sát nút Đăng rồi dừng lại in <code>CẦN XÁC NHẬN</code>. Chỉ khi bạn đồng ý rõ ràng thì AI mới chạy lại đúng lệnh đó kèm thêm <code>--yes</code>.
+      </div>
+    </section>
+
+    <!-- 6. XỬ LÝ LỖI & AN TOÀN -->
+    <section class="card">
+      <h2><span class="step-num">6</span> Xử lý lỗi thường gặp &amp; Nguyên tắc bảo mật</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 34%;">Tình huống / Thông báo lỗi</th>
+            <th>Cách xử lý nhanh</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Access is denied</strong> ở <code>%LOCALAPPDATA%\browser-own-profile</code></td>
+            <td>Do lệnh đang chạy bên trong sandbox bị giới hạn quyền ghi ngoài workspace. Chạy lệnh ở PowerShell/CMD trên máy hoặc cho phép Antigravity chạy lệnh này ngoài sandbox.</td>
+          </tr>
+          <tr>
+            <td><strong>"Chrome hồ sơ tự động đã mở sẵn"</strong></td>
+            <td>Cửa sổ Chrome riêng vẫn còn đang mở (hoặc chạy ngầm ở khay hệ thống góc phải dưới màn hình). Hãy đóng hẳn cửa sổ đó rồi chạy lại.</td>
+          </tr>
+          <tr>
+            <td>Gõ <code>browser-work</code> báo không nhận diện lệnh</td>
+            <td>Kiểm tra lại <code>%USERPROFILE%\.local\bin</code> đã nằm trong User <code>PATH</code> chưa, sau đó tắt và mở lại Terminal/Antigravity.</td>
+          </tr>
+          <tr>
+            <td>Báo <strong>"DỪNG: Trang đang hỏi xác minh"</strong></td>
+            <td>Dừng lại ngay. Mở trình duyệt thủ công bằng lệnh <code>login</code> để tự xác minh nếu cần; tuyệt đối không chạy lặp lại liên tục và không dùng công cụ lách captcha.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout danger">
+        <strong>Nguyên tắc bảo mật tuyệt đối cho học viên:</strong>
+        <ul>
+          <li>Tuyệt đối <strong>không nén, không gửi, không chia sẻ</strong> thư mục <code>%LOCALAPPDATA%\browser-own-profile\...</code> cho bất kỳ ai vì bên trong chứa phiên đăng nhập (cookie) của bạn.</li>
+          <li>Không dùng công cụ để spam like, bình luận hàng loạt hay thao tác trái chính sách nền tảng.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      Tài liệu hướng dẫn thực hành thiết lập Chrome Profile riêng cho Antigravity • Sử dụng font Be Vietnam Pro
+    </footer>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const pre = btn.closest(".code-box").querySelector("pre");
+      const text = pre.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const original = btn.innerText;
+        btn.innerText = "Đã copy!";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.innerText = original;
+          btn.classList.remove("copied");
+        }, 1800);
+      });
+    }
+  </script>
+</body>
+</html>
