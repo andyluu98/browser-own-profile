@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "browser-own-profile",
-      "description": "Điều khiển Chrome đã đăng nhập của bạn: đăng TikTok Studio, đăng Facebook kèm ảnh, đọc Shopee, đọc bình luận TikTok. Hỏi trước khi đăng, dừng khi gặp captcha.",
+      "description": "Điều khiển Chrome profile riêng đã đăng nhập: đăng TikTok Studio, đăng Facebook kèm ảnh, đọc Shopee, đọc bình luận TikTok. Hỏi trước khi đăng, dừng khi gặp captcha.",
       "category": "automation",
       "source": "./",
       "keywords": ["browser", "chrome", "tiktok", "facebook", "shopee"]
